@@ -194,3 +194,17 @@ class StaffTests(TestCase):
         for url in (reverse("login"), reverse("register"), reverse("password_reset")):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class StaticReferenceTests(TestCase):
+    def test_every_static_file_used_in_templates_exists(self):
+        import re
+        from pathlib import Path
+
+        from django.contrib.staticfiles import finders
+
+        templates = Path(__file__).resolve().parent / "templates"
+        pattern = re.compile(r"""{%\s*static\s+['"]([^'"]+)['"]""")
+        referenced = {m for t in templates.rglob("*.html") for m in pattern.findall(t.read_text())}
+        self.assertTrue(referenced)
+        self.assertEqual([p for p in sorted(referenced) if not finders.find(p)], [])

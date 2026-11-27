@@ -123,7 +123,7 @@ STORAGES = {
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
         if DEBUG or _TESTING
-        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        else "booking.storage.StaticFilesStorage"
     },
 }
 

@@ -5,3 +5,6 @@ staticfiles/
 .env
 .venv/
 venv/
+
+# The repository root ignores *.min.css, but the vendored libraries are needed in the image.
+!booking/static/**/*.min.css
