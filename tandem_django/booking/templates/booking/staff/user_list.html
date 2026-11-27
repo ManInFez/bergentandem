@@ -1,0 +1,22 @@
+{% extends "booking/base.html" %}{% load booking_extras %}
+{% block title %}Pilots{% endblock %}
+{% block content %}
+<h2>Pilots</h2>
+<table class="table">
+    <tr><th>Name</th><th>Email</th><th>Phone</th><th>Tandem Pilot</th><th>Admin</th><th></th></tr>
+    {% for u in users %}
+    <tr class="{% if not u.is_active %}booking-canceled{% endif %}">
+        <td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.phone_number|phone }}</td>
+        <td>{{ u.is_pilot|yesno:"Yes,No" }}</td><td>{{ u.is_admin|yesno:"Yes,No" }}</td>
+        <td>
+            {% if user.is_admin %}
+            <a href="{% url 'user_edit' u.pk %}" class="btn btn-default">Edit</a>
+            <a href="{% url 'pilot_availability' %}?user={{ u.pk }}" class="btn btn-default">Availability</a>
+            {% endif %}
+            <a href="{% url 'booking_list' %}?pilot={{ u.pk }}" class="btn btn-default">Bookings</a>
+            {% if user.is_admin %}<a href="{% url 'report_completed' %}?pilot={{ u.pk }}" class="btn btn-default">Completed bookings</a>{% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

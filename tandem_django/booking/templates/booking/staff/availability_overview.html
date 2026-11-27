@@ -1,0 +1,50 @@
+{% extends "booking/base.html" %}
+{% block title %}Availability Overview{% endblock %}
+{% block content %}
+<h2>Availability Overview</h2>
+<p>Overview of pilot availability by day. Click a day to see details per time slot.</p>
+{% include "booking/staff/_month_nav.html" %}
+<table class="table table-bordered calendar">
+    <tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
+    {% for week in weeks %}
+    <tr>
+        {% for day in week %}
+        <td class="overview-day {% if day.unassigned %}missing{% elif day.free %}available{% elif day.booked %}booked{% endif %}{% if not day.in_month %} other-month{% endif %}"
+            data-target="day-{{ day.date|date:'Ymd' }}">
+            <strong>{{ day.date.day }}</strong>
+            <div>{{ day.free }} free slots</div>
+            <div>{{ day.booked }} assigned bookings</div>
+            <div>{{ day.unassigned }} unassigned bookings</div>
+            {% if day.best %}<div>{{ day.best.free|length }} free pilots at {{ day.best.label }}</div>{% endif %}
+        </td>
+        {% endfor %}
+    </tr>
+    {% endfor %}
+</table>
+
+{% for week in weeks %}{% for day in week %}
+<div class="day-details hidden" id="day-{{ day.date|date:'Ymd' }}">
+    <h3>{{ day.date|date:"d.m.Y" }}</h3>
+    <table class="table">
+        <tr><th>Time</th><th>Details</th><th>Free pilots</th></tr>
+        {% for slot in day.slots %}
+        <tr class="{% if slot.unassigned %}missing{% elif slot.free %}available{% endif %}">
+            <td>{{ slot.label }}</td>
+            <td>{{ slot.active }} active pilots<br>{{ slot.free|length }} free pilots<br>{{ slot.booked }} assigned bookings<br>{{ slot.unassigned }} unassigned bookings</td>
+            <td>{% for pilot in slot.free %}{{ pilot.name }}<br>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+{% endfor %}{% endfor %}
+{% endblock %}
+{% block scripts %}
+<script>
+$(".overview-day").on("click", function () {
+    $(".overview-day").removeClass("highlight");
+    $(this).addClass("highlight");
+    $(".day-details").addClass("hidden");
+    $("#" + $(this).data("target")).removeClass("hidden");
+});
+</script>
+{% endblock %}

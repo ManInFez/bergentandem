@@ -1,0 +1,13 @@
+{% extends "booking/base.html" %}
+{% block title %}Complete Booking{% endblock %}
+{% block content %}
+<h2>Complete Booking</h2>
+<p>Make sure that passenger fee matches the fee the passenger paid for the flight. Payment should be made to the
+    dedicated pilot account, either through Vipps or bank transfer by pilot if the passenger is unable to use Vipps.</p>
+<form method="post" class="form-horizontal" onsubmit="return confirm('Mark booking as completed?')">
+    {% csrf_token %}
+    {% include "booking/_form.html" %}
+    <div class="form-group"><div class="col-md-offset-3 col-md-9"><button type="submit" class="btn btn-success">Complete Booking</button></div></div>
+</form>
+<a href="{% url 'booking_details' booking.id %}">Back to Booking Details</a>
+{% endblock %}

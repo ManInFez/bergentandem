@@ -1,0 +1,11 @@
+<div class="clearfix">
+    <ul class="nav navbar-nav">
+        <li><a href="{% url 'booking_create' %}">New Booking</a></li>
+        <li><a href="{% url 'booking_list' %}">All Bookings</a></li>
+        <li><a href="{% url 'report_mine' %}">My bookings</a></li>
+        {% if user.is_admin %}
+        <li><a href="{% url 'report_completed' %}">All completed bookings</a></li>
+        <li><a href="{% url 'report_by_pilot' %}">Completed bookings per pilot</a></li>
+        {% endif %}
+    </ul>
+</div>

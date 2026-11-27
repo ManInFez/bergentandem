@@ -1,0 +1,172 @@
+{
+  "clubname": "Bergen Hang og Paragliderklubb",
+  "clubnameshort": "BergenHPK",
+  "title": "Bergen Tandemparagliding",
+  "url": "bergentandem.no/no",
+  "header": [
+    {
+      "controller": "Booking",
+      "action": "Index",
+      "name": "Booking"
+    },
+    {
+      "controller": "Home",
+      "action": "Faq",
+      "name": "Faq"
+    },
+    {
+      "controller": "Home",
+      "action": "Contact",
+      "name": "Kontakt oss"
+    }
+  ],
+  "front": {
+    "welcome": "Lyst til å fly som fuglen?",
+    "text": "Opplev tandemparagliding med en av våre piloter fra Bergen Hang og Paragliderklubb, og se Bergen fra oven!",
+    "button": "Bestill flytur her!"
+  },
+  "booking": {
+    "confirmation": "Flott! Vi har registrert henvendelsen din og vil kontakte deg så snart som mulig.",
+    "start": "Vi er veldig glad for sjansen til å vise deg Bergen fra oven. Vennligst fyll ut skjemaet under.",
+    "warning": "Vennligst vær oppmerksom på at paragliding er ein veldig væravhengig sport. Sikkerhetene kommer først, og vi vil kun fly om været tillater det. Om det ikke er flybart, vil piloten kansellere turen. En må da selvsagt ikke betale for turen.",
+    "group": "Hvis dere er en gruppe som vil fly sammen, vennligst legg til alle passasjerene ved å bruke \"Legg til passasjer\"-knappen. Da kan vi finne nok piloter slik at alle kan fly sammen.",
+    "add": "Legg til passasjer",
+    "name": {
+      "label": "Navn til passasjer",
+      "placeholder": "Vennligst før inn navn til passasjer"
+    },
+    "weight": {
+      "label": "Vekt til passasjer(i kg)",
+      "placeholder": "Vennligst før inn vekt til passasjer"
+    },
+    "details": {
+      "header": "Dine detaljer",
+      "nop": "Antall passasjerer:",
+      "date": {
+        "label": "Valgt dato:",
+        "placeholder": "Dato ikke valgt"
+      },
+      "time": {
+        "label": "Valgt klokkeslett:",
+        "placeholder": "Klokkeslett ikke valgt"
+      },
+      "list": "Passasjerer:"
+    },
+    "calender": {
+      "header": "Når vil du fly?",
+      "months": [
+        "Januar",
+        "Februar",
+        "Mars",
+        "April",
+        "Mai",
+        "Juni",
+        "Juli",
+        "August",
+        "September",
+        "Oktober",
+        "November",
+        "Desember"
+      ],
+      "days": [
+        "Man",
+        "Tir",
+        "Ons",
+        "Tor",
+        "Fre",
+        "Lør",
+        "Søn"
+      ],
+      "time": "Velg klokkeslett",
+      "labels": {
+        "available": "klokkeslett/dato har ledige piloter",
+        "unavailable": "Foreløpig ingen ledige piloter på klokkeslett/dato"
+      }
+    },
+    "contact": {
+      "header": "Kontaktinformasjon",
+      "name": {
+        "label": "Navn",
+        "placeholder": "Vennligst før inn navnet ditt"
+      },
+      "phone": {
+        "label": "Telefon",
+        "placeholder": "Vennligst før inn telefonnummeret ditt",
+        "desc": "Vi vil kontakte deg på dette telefonnummeret for å avklare detaljene rundt tandemturen. Det vil ikkje bli brukt til noe annet formål."
+      },
+      "email": {
+        "label": "Epost",
+        "placeholder": "Vennligst før inn epostadressen din",
+        "desc": "Epostadressen brukes til å sende informasjon angående tandemturen. Det vil ikkje bli brukt til noe annet formål."
+      },
+      "message": {
+        "label": "Melding til pilot",
+        "desc": "Tilleggsinformasjon du vil gi piloten. F.eks. tidsbegrensing, osv.."
+      }
+    },
+    "buttons": {
+      "start": "Bestill tandemtur her",
+      "back": "Tilbake",
+      "date": "Finn dato",
+      "book": "Fly med meg!"
+    },
+    "info": {
+      "header": "Priser - ingen kort betaling, sjå FAQ for meir informasjon",
+      "price": {
+        "label": "Ordinær pris",
+        "value": 1700
+      },
+      "video": {
+        "label": "Ekstra for leige av GoPro-kamera.",
+        "value": 200
+      },
+      "other": "Prisen inkluderer ikke billett på gondolen opp til Ulriken. Alle priser er i norske kroner (NOK)."
+    }
+  },
+  "FAQ": {
+    "questions": [
+      {
+        "Q": "Hva er tandemparagliding?",
+        "A": "Tandemparagliding er å fly sammen med en instruktør i ein paraglider laget for to personer. Du får en smakebit av hvordan det er å fly paraglider, samt er det en unik måte å se Bergen fra oven."
+      },
+      {
+        "Q": "Hvem kan fly?",
+        "A": "Stort sett alle kan fly. Det er ingen aldersbegrensing for tandemparagliding. For at vi skal ha visse sikkerhetsmarginer, har pilotene ein øvre vektgrense. Kalenderen vil vise om det er noen ledige piloter i din vektklasse. I tillegg må en være god nok til beins til å gjøre en kort sprint. For å starte en paraglider må en springe sammen men instruktøren ned en bakke så fort en kan. "
+      },
+      {
+        "Q": "Hvor mye koster det?",
+        "A": "Ordinær pris er 1700 NOK. For video/bilder ved bruk av pilotens eget utstyr kommer det et tillegg på 200 NOK. "
+      },
+      {
+        "Q": "Hvem organiserer tandemparagliding?",
+        "A": "I Norge blir tandemparagliding alltid organisert igjennom ein klubb tilhørende hang- para- og speedgliding seksjonen i NLF (Norges luftsportsforbund)."
+      },
+      {
+        "Q": "Er jeg forsikert?",
+        "A": "Om det, mot formodning skulle skje en ulykke, er du forsikret igjennom lisensen til tandeminstruktøren."
+      },
+      {
+        "Q": "Hva skal jeg ha på meg?",
+        "A": "Fornuftige sko, helst med ankelstøtte. Du skal løpe på litt ulent terreng. I vanlig bergenstemperatur er Vindtett jakke/bukse lurt, gjerne eit par hansker."
+      },
+      {
+        "Q": "Hvordan betaler jeg?",
+        "A": "Betaling kan gjøres via Vipps eller kontant til piloten samme dag som flyturen. Vi har desverre ikke mulighet for betaling med kort."
+      }
+    ],
+    "other": {
+      "Q": "Noen andre spørsmål?",
+      "link": {
+        "name": "Kontakt oss",
+        "controller": "Home",
+        "action": "Contact"
+      }
+    }
+  },
+  "contact": {
+    "www": "www.bhpk.no",
+    "person": "Tandemkoordinator:",
+    "phone": "+4792819387",
+    "email": "booking@bergentandem.no"
+  }
+}

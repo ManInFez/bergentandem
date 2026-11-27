@@ -1,0 +1,227 @@
+{% extends "booking/base.html" %}{% load booking_extras %}
+{% block title %}Booking{% endblock %}
+{% block content %}
+<h2>Booking</h2>
+<p class="readwrap">{{ content.booking.start }}</p>
+
+{% if errors %}
+<div class="alert alert-danger"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<form method="post" id="booking-form" novalidate>
+    {% csrf_token %}
+    {# Default action when pressing enter. #}
+    <button type="submit" name="action" value="next" class="hidden" tabindex="-1" aria-hidden="true"></button>
+    <input type="hidden" name="stage" value="{{ stage }}">
+    <input type="hidden" name="month" value="{{ month|date:'Y-m-d' }}">
+    <input type="hidden" id="booking-date" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+    <input type="hidden" id="booking-timeslot" name="time_slot" value="{{ selected_slot|default_if_none:'' }}">
+
+    <div class="details">
+    {% if stage == 0 %}
+        <div id="passengers">
+        {% for passenger in passengers %}
+            <div class="additional-passenger">
+                <div class="form-group">
+                    <label class="small">{{ content.booking.name.label }}</label>
+                    <div class="row"><div class="col-sm-5 col-xs-8">
+                        <input type="text" name="passenger_name" class="form-control" maxlength="200"
+                               placeholder="{{ content.booking.name.placeholder }}" value="{{ passenger.name }}">
+                    </div></div>
+                </div>
+                <div class="form-group">
+                    <label class="small">{{ content.booking.weight.label }}</label>
+                    <div class="row">
+                        <div class="col-sm-5 col-xs-8">
+                            <input type="number" min="1" max="300" name="passenger_weight" class="form-control"
+                                   placeholder="{{ content.booking.weight.placeholder }}" value="{{ passenger.weight }}">
+                        </div>
+                        <div class="col-sm-7 col-xs-4">
+                            <button class="btn remove-passenger-button{% if forloop.first %} hidden{% endif %}" type="button">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+        </div>
+        <p class="small">{{ content.booking.group }}</p>
+        <button class="btn btn-default" type="button" id="add-passenger-button">{{ content.booking.add }}</button>
+        <div class="text-center air-vertical">
+            <button type="submit" name="action" value="next" class="btn btn-lg btn-action">{{ content.booking.buttons.date }}</button>
+        </div>
+    {% else %}
+        <strong>{{ content.booking.details.header }}</strong>
+        <p>
+            {{ content.booking.details.nop }} <label>{{ passengers|length }}</label><br>
+            {{ content.booking.details.date.label }}
+            <label id="selected-date">{% if selected_date %}{{ selected_date|date:"d.m.Y" }}{% else %}{{ content.booking.details.date.placeholder }}{% endif %}</label><br>
+            {{ content.booking.details.time.label }}
+            <label id="selected-time">{{ selected_slot_label|default:content.booking.details.time.placeholder }}</label>
+        </p>
+        <label class="small">{{ content.booking.details.list }}</label>
+        <ul>
+        {% for passenger in passengers %}
+            <li>{{ passenger.name }} ({{ passenger.weight }} kg)
+                <input type="hidden" name="passenger_name" value="{{ passenger.name }}">
+                <input type="hidden" name="passenger_weight" value="{{ passenger.weight }}">
+            </li>
+        {% endfor %}
+        </ul>
+    {% endif %}
+    </div>
+
+    {% if stage == 1 %}
+    <h3>{{ content.booking.calender.header }}</h3>
+    <div class="row month-nav">
+        <div class="col-xs-2"><button type="submit" name="action" value="prev_month" aria-label="Previous month">&lt;</button></div>
+        <div class="col-xs-8 text-center"><h2>{{ month_name }}</h2></div>
+        <div class="col-xs-2 text-right"><button type="submit" name="action" value="next_month" aria-label="Next month">&gt;</button></div>
+    </div>
+    <table id="booking-calendar" class="table table-bordered calendar">
+        <tr>{% for day in content.booking.calender.days %}<th>{{ day }}</th>{% endfor %}</tr>
+        {% for week in weeks %}
+        <tr>
+            {% for day in week %}
+            <td class="{% if not day.in_month %}other-month{% endif %}">
+                <button type="button"
+                        class="date-button {% if day.in_past %}date-past{% elif day.available %}date-free{% else %}date-unavailable{% endif %}{% if day.date == selected_date %} highlight{% endif %}"
+                        data-date="{{ day.date|date:'Y-m-d' }}" data-label="{{ day.date|date:'d.m.Y' }}"
+                        {% if day.in_past %}disabled{% endif %}>{{ day.date.day }}</button>
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </table>
+    <p class="small">
+        <span class="label date-free">&nbsp;&nbsp;</span> {{ content.booking.calender.labels.available }}
+        &nbsp; <span class="label date-unavailable">&nbsp;&nbsp;</span> {{ content.booking.calender.labels.unavailable }}
+    </p>
+
+    {% for week in weeks %}{% for day in week %}{% if not day.in_past %}
+    <div class="slot-panel text-center air-vertical hidden" data-date="{{ day.date|date:'Y-m-d' }}">
+        {{ content.booking.calender.time }}<br>
+        {% for slot in day.slots %}
+        <button type="button" class="btn slot-button {% if slot.ok %}date-free{% else %}date-unavailable{% endif %}{% if day.date == selected_date and slot.slot == selected_slot %} highlight{% endif %}"
+                data-slot="{{ slot.slot }}" data-label="{{ slot.label }}">{{ slot.label }}</button>
+        {% endfor %}
+    </div>
+    {% endif %}{% endfor %}{% endfor %}
+
+    <div class="text-center air-vertical">
+        <button type="submit" name="action" value="back" class="btn btn-lg btn-action">{{ content.booking.buttons.back }}</button>
+        <button type="submit" name="action" value="next" class="btn btn-lg btn-action">{{ content.booking.buttons.book }}</button>
+    </div>
+    {% endif %}
+
+    {% if stage == 2 %}
+    <div class="details">
+        <strong>{{ content.booking.contact.header }}</strong>
+        <div class="form-group">
+            <label class="small" for="id_name">{{ content.booking.contact.name.label }}</label>
+            <div class="row"><div class="col-sm-5">
+                <input type="text" class="form-control" id="id_name" name="name" maxlength="200"
+                       placeholder="{{ content.booking.contact.name.placeholder }}" value="{{ contact_form.name.value|default:'' }}">
+            </div></div>
+        </div>
+        <div class="form-group">
+            <label class="small" for="id_phone_number">{{ content.booking.contact.phone.label }}</label>
+            <div class="row">
+                <div class="col-sm-5">
+                    <input type="tel" class="form-control" id="id_phone_number" name="phone_number" maxlength="32"
+                           placeholder="{{ content.booking.contact.phone.placeholder }}" value="{{ contact_form.phone_number.value|default:'' }}">
+                </div>
+                <div class="col-sm-7 small">{{ content.booking.contact.phone.desc }}</div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="small" for="id_email">{{ content.booking.contact.email.label }}</label>
+            <div class="row">
+                <div class="col-sm-5">
+                    <input type="email" class="form-control" id="id_email" name="email"
+                           placeholder="{{ content.booking.contact.email.placeholder }}" value="{{ contact_form.email.value|default:'' }}">
+                </div>
+                <div class="col-sm-7 small">{{ content.booking.contact.email.desc }}</div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="id_comment">{{ content.booking.contact.message.label }}</label>
+            <div class="row">
+                <div class="col-sm-5"><textarea class="form-control" id="id_comment" name="comment" rows="3">{{ contact_form.comment.value|default:'' }}</textarea></div>
+                <div class="col-sm-7 small">{{ content.booking.contact.message.desc }}</div>
+            </div>
+        </div>
+        <div class="text-center air-vertical">
+            <button type="submit" name="action" value="back" class="btn btn-lg btn-action">{{ content.booking.buttons.back }}</button>
+            <button type="submit" name="action" value="next" class="btn btn-lg btn-action">{{ content.booking.buttons.book }}</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="info-text air-vertical">{{ content.booking.warning }}</div>
+    <div class="readwrap">
+        <strong>{{ content.booking.info.header }}</strong>
+        <table class="table">
+            <tr><td>{{ content.booking.info.price.label }}</td><td class="text-right">{{ content.booking.info.price.value }},-</td></tr>
+            <tr><td>{{ content.booking.info.video.label }}</td><td class="text-right">{{ content.booking.info.video.value }},-</td></tr>
+        </table>
+        {{ content.booking.info.other }}
+    </div>
+</form>
+
+<template id="add-passenger-template">
+    <div class="additional-passenger">
+        <div class="form-group">
+            <label class="small">{{ content.booking.name.label }}</label>
+            <div class="row"><div class="col-sm-5 col-xs-8">
+                <input type="text" name="passenger_name" class="form-control" maxlength="200" placeholder="{{ content.booking.name.placeholder }}">
+            </div></div>
+        </div>
+        <div class="form-group">
+            <label class="small">{{ content.booking.weight.label }}</label>
+            <div class="row">
+                <div class="col-sm-5 col-xs-8">
+                    <input type="number" min="1" max="300" name="passenger_weight" class="form-control" placeholder="{{ content.booking.weight.placeholder }}">
+                </div>
+                <div class="col-sm-7 col-xs-4"><button class="btn remove-passenger-button" type="button">Remove</button></div>
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    $("#add-passenger-button").on("click", function () {
+        $("#passengers").append($("#add-passenger-template").html());
+    });
+    $(document).on("click", ".remove-passenger-button", function (e) {
+        $(e.target).closest(".additional-passenger").remove();
+    });
+
+    function showSlots(date) {
+        $(".slot-panel").addClass("hidden");
+        $('.slot-panel[data-date="' + date + '"]').removeClass("hidden");
+    }
+    $("#booking-calendar").on("click", ".date-button", function () {
+        var $day = $(this);
+        $(".date-button").removeClass("highlight");
+        $(".slot-button").removeClass("highlight");
+        $day.addClass("highlight");
+        $("#booking-date").val($day.data("date"));
+        $("#booking-timeslot").val("");
+        $("#selected-date").text($day.data("label"));
+        $("#selected-time").text("{{ content.booking.details.time.placeholder|escapejs }}");
+        showSlots($day.data("date"));
+    });
+    $(".slot-button").on("click", function () {
+        var $slot = $(this);
+        $(".slot-button").removeClass("highlight");
+        $slot.addClass("highlight");
+        $("#booking-timeslot").val($slot.data("slot"));
+        $("#selected-time").text($slot.data("label"));
+    });
+    if ($("#booking-date").val()) { showSlots($("#booking-date").val()); }
+}());
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+# Tandem Booking (Django)
+
+A Django + SQLite rewrite of the ASP.NET Core tandem paragliding booking site in [`../src`](../src).
+
+## Features
+
+- **Public site**: bilingual (Norwegian/English) landing page, FAQ, and contact page. All text comes from
+  `booking/content/<SITE_CONTENT>-<lang>.json`. The old `/NO/...` and `/EN/...` URLs still work, and the
+  chosen language is saved in a cookie.
+- **Booking wizard**: passengers and weights → calendar → contact details. For each day and time slot,
+  the calendar checks whether enough free pilots can fly every passenger within their weight limits
+  (bipartite matching). Each passenger gets their own booking, and the bookings are linked to a primary
+  booking.
+- **Fair pilot assignment**: picks a random pilot from those with the lowest priority, where priority =
+  paid flights from 30 days before to 14 days after the date + 1000 × flights on the same day. Weight
+  ranges and existing bookings are respected.
+- **Pilots/admins**: overview, booking list/details/create/clone/edit/cancel/complete/reassign, booking
+  history and messages to passengers, a per-time-slot availability calendar, an availability overview,
+  reports, and user administration.
+- **Notifications**: SMS through Nexmo/Vonage (with a delivery-report webhook at `/DeliveryReport/`) and
+  e-mail through SMTP. When they are disabled, messages are logged instead.
+- The Django admin at `/django-admin/` gives superusers raw access to the data.
+
+Roles: anyone can register. An admin must then set **Tandem pilot** and/or **Admin** on the user (under
+*Manage → Pilots → Edit*) before that user can see any bookings.
+
+## Run with Docker
+
+```bash
+cp .env.example .env            # then edit the values
+docker build -t tandem-django .
+docker run -d --name tandem -p 8000:8000 --env-file .env -v tandem-data:/data tandem-django
+```
+
+The SQLite database is stored at `/data/db.sqlite3`, so keep `/data` on a volume. Migrations run
+automatically on startup. If `DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD` are set, an
+initial admin user is created on first start.
+
+Put the container behind a TLS-terminating reverse proxy in production. When testing over plain
+`http://localhost`, set `DJANGO_SECURE_COOKIES=false` and `DJANGO_BEHIND_TLS_PROXY=false`, or login fails
+("Origin checking failed").
+
+## Local development
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+export DJANGO_DEBUG=1
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+python manage.py test booking     # run the tests
+```
+
+## Configuration
+
+See [`.env.example`](.env.example) for all environment variables (secret key, hosts, SMS/SMTP
+credentials, booking coordinator, default fee, site content and language).
+
+Without Docker, `manage.py` (and gunicorn) automatically load `tandem_django/.env` if it exists. Real
+environment variables take precedence, e.g. `DJANGO_DEBUG=1 python manage.py runserver`. Use
+`DJANGO_ENV_FILE=/path/to/file` to load a different file. Write values unquoted, one `KEY=value` per
+line (the same format as `docker run --env-file`).
+
+## Differences from the .NET version
+
+- Login uses e-mail and password. External logins and two-factor authentication were left out.
+- Phone numbers are validated with the Nexmo API when it's enabled. Otherwise they're normalized
+  locally (8-digit numbers get the Norwegian `47` prefix).
+- The public booking wizard rejects dates in the past.
+- When a pilot adds availability that lets a booking without a pilot be assigned, the pilot and the
+  passenger are now notified.
+- Existing SQL Server data is not migrated automatically.

@@ -1,0 +1,74 @@
+{% extends "booking/base.html" %}
+{% block title %}Availability for {{ pilot }}{% endblock %}
+{% block content %}
+<h2>Availability for {{ pilot }}</h2>
+<p>Click the time slots you are available for tandem flights (click a day to toggle all its time slots) and press
+    <em>Save availability</em>. Green means available, grey unavailable and yellow booked.</p>
+<div class="row month-nav">
+    <div class="col-xs-2"><a href="?date={{ grid.prev_month|date:'Y-m-d' }}&amp;user={{ pilot.pk }}">&lt;</a></div>
+    <div class="col-xs-8 text-center"><h2>{{ month_name }}</h2></div>
+    <div class="col-xs-2 text-right"><a href="?date={{ grid.next_month|date:'Y-m-d' }}&amp;user={{ pilot.pk }}">&gt;</a></div>
+</div>
+<table class="table table-bordered calendar" id="availability-calendar">
+    <tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
+    {% for week in weeks %}
+    <tr>
+        {% for day in week %}
+        <td class="{% if not day.in_month %}other-month{% endif %}{% if day.in_past %} past{% endif %}">
+            {% if day.in_past %}
+                <span class="day-number">{{ day.date.day }}</span>
+            {% else %}
+            <div class="availability-day" data-date="{{ day.date|date:'Y-m-d' }}">
+                <span class="day-number">{{ day.date.day }}{% if day.bookings %}<br><small>{{ day.bookings }} booked</small>{% endif %}</span>
+                {% for slot in day.slots %}
+                <span class="availability-slot {{ slot.state }}" data-date="{{ day.date|date:'Y-m-d' }}" data-slot="{{ slot.slot }}"
+                      data-available="{{ slot.available|yesno:'1,0' }}" data-state="{{ slot.state }}">{{ slot.label }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </td>
+        {% endfor %}
+    </tr>
+    {% endfor %}
+</table>
+<button id="save-availability" class="btn btn-primary">Save availability!</button>
+<span id="save-status" class="air-vertical"></span>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+    var pilotId = {{ pilot.pk }};
+    var changes = {};
+
+    function setSlot($slot, available) {
+        if ($slot.data("state") === "booked") { return; }
+        $slot.attr("data-available", available ? "1" : "0").data("available", available ? 1 : 0);
+        $slot.toggleClass("available", available).toggleClass("unavailable", !available);
+        changes[$slot.data("date") + "|" + $slot.data("slot")] = {
+            date: $slot.data("date"), time_slot: $slot.data("slot"), available: available, pilot_id: pilotId
+        };
+    }
+    $(".availability-slot").on("click", function (e) {
+        e.stopPropagation();
+        setSlot($(this), $(this).data("available") != 1);
+    });
+    $(".availability-day").on("click", function () {
+        var $slots = $(this).find(".availability-slot").filter(function () { return $(this).data("state") !== "booked"; });
+        var makeAvailable = $slots.filter(function () { return $(this).data("available") != 1; }).length > 0;
+        $slots.each(function () { setSlot($(this), makeAvailable); });
+    });
+    $("#save-availability").on("click", function () {
+        var list = Object.keys(changes).map(function (k) { return changes[k]; });
+        $.ajax({
+            type: "POST", url: "{% url 'set_availability' %}", contentType: "application/json",
+            data: JSON.stringify(list), headers: {"X-CSRFToken": "{{ csrf_token }}"},
+            success: function () { changes = {}; window.location.reload(); },
+            error: function () { $("#save-status").text("Could not save availability, please try again."); }
+        });
+    });
+    window.onbeforeunload = function () {
+        if (Object.keys(changes).length > 0) { return "New information not saved. Do you wish to leave the page?"; }
+    };
+}());
+</script>
+{% endblock %}

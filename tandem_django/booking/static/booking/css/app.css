@@ -1,0 +1,29 @@
+.brand-logo { height: 35px; display: inline-block; margin: -10px 0; }
+.lang-flags a { display: inline-block !important; padding: 7px 3px !important; }
+.lang-flags img { height: 35px; width: 35px; }
+.navbar-form { margin: 0; padding: 0 5px; border: 0; box-shadow: none; }
+
+/* calendars */
+.calendar { width: 100%; table-layout: fixed; background: #fff; }
+.calendar td { vertical-align: top; padding: 4px !important; }
+.calendar td.other-month { opacity: 0.5; }
+.date-button { width: 100%; height: 50px; border: 3px solid rgba(244, 244, 244, 0.36); border-radius: 5px; font-weight: bold; }
+.date-free, .available { background-color: rgba(88, 241, 39, 0.89); }
+.date-unavailable, .unavailable { background-color: rgba(239, 239, 239, 0.89); }
+.date-past, .past { background-color: rgba(162, 162, 166, 0.5); }
+.booked { background-color: lightyellow; }
+.missing { background-color: lightsalmon; }
+.highlight { border: 3px solid rgba(33, 226, 226, 0.89) !important; }
+.month-nav a, .month-nav button { background: transparent; border: none; font-size: 30px; color: inherit; }
+.slot-panel .btn { margin: 3px; min-width: 70px; }
+
+.availability-day { min-height: 60px; cursor: pointer; }
+.availability-day .day-number { float: right; font-weight: bold; }
+.availability-slot { display: block; margin: 2px 0; padding: 1px 3px; border: 1px solid #ddd; cursor: pointer; font-size: 12px; }
+.availability-slot.booked { cursor: not-allowed; }
+.overview-day { cursor: pointer; font-size: 12px; }
+.overview-day.available { background-color: lightgreen; }
+.overview-day.missing { background-color: lightsalmon; }
+.pilot-option.available { background-color: lightgreen; }
+.pilot-option.unavailable { background-color: lightsalmon; }
+.form-control { max-width: 400px; }

@@ -1,0 +1,9 @@
+{% load booking_extras %}<select class="form-control" name="{{ field_name }}" id="id_{{ field_name }}">
+    <option value="">{{ empty_label }}</option>
+    {% for ap in available_pilots %}
+    <option class="pilot-option {% if ap.available %}available{% else %}unavailable{% endif %}" value="{{ ap.pilot.id }}"{% if selected_pilot == ap.pilot.id|stringformat:"s" %} selected{% endif %}>
+        {{ ap.pilot.name }} ({{ ap.pilot.phone_number|phone }}) {{ ap.pilot.format_weight_range }}{% if ap.pilot.format_weight_range %},{% endif %}
+        {% if ap.available %}Available{% elif ap.booked %}Booked{% else %}Unavailable{% endif %}, Priority {{ ap.priority }}
+    </option>
+    {% endfor %}
+</select>

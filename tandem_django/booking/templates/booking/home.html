@@ -1,0 +1,22 @@
+{% extends "booking/base.html" %}{% load static %}
+{% block title %}Home Page{% endblock %}
+{% block content %}
+<div class="middlebar">
+    <div class="container">
+        <div class="teaser">
+            <h1>{{ content.front.welcome }}</h1>
+            <p class="air-vertical">{{ content.front.text }}</p>
+            <p><a href="{% url 'booking' %}" class="btn btn-action" role="button">{{ content.front.button }}</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'booking/vendor/jquery.backstretch.min.js' %}"></script>
+<script>
+    $("body").backstretch([
+        "{% static 'booking/images/bg1.jpg' %}", "{% static 'booking/images/bg3.jpg' %}",
+        "{% static 'booking/images/bg4.jpg' %}", "{% static 'booking/images/bg5.jpg' %}"
+    ], {duration: 4000, fade: 500});
+</script>
+{% endblock %}

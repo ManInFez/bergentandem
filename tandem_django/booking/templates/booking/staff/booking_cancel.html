@@ -1,0 +1,16 @@
+{% extends "booking/base.html" %}
+{% block title %}Cancel Booking{% endblock %}
+{% block content %}
+<h2>Cancel Booking</h2>
+<p>Cancel the booking and send a message to the passenger. Use this if the booking cannot be completed due to weather,
+    passenger not showing up or similar. Do not use this if the booking is moved to another date.</p>
+<p>The passenger will receive a message on the form: "Unfortunately your flight on {{ booking.date_string }} has been canceled due to {cancel-message}"</p>
+<form method="post" onsubmit="return confirm('Really cancel the flight?')">
+    {% csrf_token %}
+    <div class="form-group">{{ form.cancel_message }}{% for e in form.cancel_message.errors %}<span class="text-danger">{{ e }}</span>{% endfor %}</div>
+    <p>You can uncheck the "send message to passenger" to skip notifying the passenger about the canceled booking, e.g. when you are canceling a double booking.</p>
+    <div class="checkbox"><label>{{ form.notify_passenger }} Send message to passenger via SMS/e-mail</label></div>
+    <button type="submit" class="btn btn-danger">Cancel Booking</button>
+</form>
+<p class="air-vertical"><a href="{% url 'booking_details' booking.id %}">Back to Booking Details</a></p>
+{% endblock %}

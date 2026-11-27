@@ -1,0 +1,21 @@
+{% extends "booking/base.html" %}{% load booking_extras %}
+{% block title %}Booked flights{% endblock %}
+{% block content %}
+<h2>Booked flights{% if pilot %} for {{ pilot }}{% endif %}</h2>
+{% include "booking/staff/_nav.html" %}
+<table class="table">
+    <tr><th>Date</th><th>Time</th><th>Passenger</th><th>Phone</th><th>Pilot</th><th></th></tr>
+    {% for booking in bookings %}
+    <tr class="{% if booking.booking_date < today %}booking-past{% endif %} {% if booking.canceled %}booking-canceled{% endif %}">
+        <td>{{ booking.booking_date|date:"d.m.Y" }}</td>
+        <td>{{ booking.time_display }}</td>
+        <td>{{ booking.passenger_name }}</td>
+        <td>{{ booking.passenger_phone|phone }}</td>
+        <td>{{ booking.assigned_pilot.name|default:"No pilot assigned" }}</td>
+        <td><a href="{% url 'booking_details' booking.id %}" class="btn btn-default">Details</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">No bookings found</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

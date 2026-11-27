@@ -1,0 +1,41 @@
+{% extends "booking/base.html" %}
+{% block title %}Create booking{% endblock %}
+{% block content %}
+<h2>Create new booking</h2>
+{% if primary_booking_id %}
+<p>Clone an existing booking. Use this if the original booking was for multiple people, and you want to create
+    another booking with the original as primary booking, e.g. additional passengers want to join in on an existing booking.</p>
+{% else %}
+<p>Create a new booking. Use this if you have taken a flight which did not originate in the booking system
+    (e.g. direct booking on the day), or you have a good reason for not using the completely-fair-pilot-assignment-system (tm).</p>
+{% endif %}
+<form method="post" class="form-horizontal">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+    {% for field in form %}
+        {% if field.name == "pilot" %}
+        <div class="form-group">
+            <label class="col-md-3 control-label" for="id_pilot">Pilot</label>
+            <div class="col-md-9">
+                <div id="pilot-selector">{% include "booking/staff/_pilot_selector.html" with field_name="pilot" empty_label="Choose from available pilots" %}</div>
+                {% for error in field.errors %}<span class="text-danger">{{ error }}</span>{% endfor %}
+            </div>
+        </div>
+        {% else %}{% include "booking/_field.html" %}{% endif %}
+    {% endfor %}
+    <div class="form-group"><div class="col-md-offset-3 col-md-9"><button type="submit" class="btn btn-primary">Create</button></div></div>
+</form>
+{% if primary_booking_id %}<a href="{% url 'booking_details' primary_booking_id %}">Back to Booking Details</a>
+{% else %}<a href="{% url 'booking_list' %}">Back to List</a>{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+function refreshPilots() {
+    $.get("{% url 'pilot_selector' %}", {
+        date: $("#id_booking_date").val(), time_slot: $("#id_time_slot").val(),
+        name: "pilot", selected: $("#id_pilot").val()
+    }, function (html) { $("#pilot-selector").html(html); });
+}
+$("#id_booking_date, #id_time_slot").on("change", refreshPilots);
+</script>
+{% endblock %}

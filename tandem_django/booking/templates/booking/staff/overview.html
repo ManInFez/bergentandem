@@ -1,0 +1,78 @@
+{% extends "booking/base.html" %}{% load booking_extras %}
+{% block title %}Booking Overview{% endblock %}
+{% block content %}
+{% include "booking/staff/_nav.html" %}
+
+<h2>Bookings Without Pilot</h2>
+{% if missing_groups %}
+<table class="table">
+    <tr><th>Date</th><th>Time</th><th>Passenger</th><th>Weight</th><th></th></tr>
+    {% for group in missing_groups %}
+    <tr class="active">
+        <td>{{ group.date|date:"d.m.Y" }}</td><td></td><td></td><td></td>
+        <td class="text-right">{% if group.others %}<button class="btn btn-default toggle-others" data-target="others-{{ forloop.counter }}">Other flights</button>{% endif %}</td>
+    </tr>
+    {% for other in group.others %}
+    <tr class="hidden active others-{{ forloop.parentloop.counter }}">
+        <td></td><td>{{ other.time_display }}</td><td>{{ other.assigned_pilot.name }}</td><td>{{ other.passenger_weight|weight }}</td>
+        <td class="text-right"><a href="{% url 'booking_details' other.id %}" class="btn btn-default">Details</a></td>
+    </tr>
+    {% endfor %}
+    {% for booking in group.bookings %}
+    <tr>
+        <td></td><td>{{ booking.time_display }}</td><td>{{ booking.passenger_name }}</td><td>{{ booking.passenger_weight|weight }}</td>
+        <td class="text-right"><a href="{% url 'booking_details' booking.id %}" class="btn btn-default">Details</a></td>
+    </tr>
+    {% endfor %}
+    {% endfor %}
+</table>
+{% else %}
+<p>No upcoming bookings without pilots</p>
+{% endif %}
+
+{% if user.is_pilot %}
+<h2>My Upcoming Bookings</h2>
+{% if upcoming %}
+<table class="table">
+    <tr><th>Date</th><th>Time</th><th>Passenger</th><th></th></tr>
+    {% for booking in upcoming %}
+    <tr>
+        <td>{{ booking.booking_date|date:"d.m.Y" }}</td><td>{{ booking.time_display }}</td><td>{{ booking.passenger_name }}</td>
+        <td class="text-right">
+            <a href="{% url 'booking_details' booking.id %}" class="btn btn-default">Details</a>
+            {% if not booking.completed %}<a href="{% url 'booking_cancel' booking.id %}" class="btn btn-danger">Cancel</a>{% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>You do not have any upcoming bookings</p>
+{% endif %}
+
+<h2>My Recent Bookings</h2>
+{% if recent %}
+<table class="table">
+    <tr><th>Date</th><th>Time</th><th>Passenger</th><th></th></tr>
+    {% for booking in recent %}
+    <tr>
+        <td>{{ booking.booking_date|date:"d.m.Y" }}</td><td>{{ booking.time_display }}</td><td>{{ booking.passenger_name }}</td>
+        <td class="text-right">
+            <a href="{% url 'booking_details' booking.id %}" class="btn btn-sm btn-default">Details</a>
+            {% if not booking.completed %}
+            <a href="{% url 'booking_cancel' booking.id %}" class="btn btn-sm btn-danger">Cancel</a>
+            <a href="{% url 'booking_complete' booking.id %}" class="btn btn-sm btn-success">Complete</a>
+            {% endif %}
+        </td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No recent bookings found</p>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+$(".toggle-others").on("click", function () { $("." + $(this).data("target")).toggleClass("hidden"); });
+</script>
+{% endblock %}

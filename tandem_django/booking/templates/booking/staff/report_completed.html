@@ -1,0 +1,21 @@
+{% extends "booking/base.html" %}
+{% block title %}Completed flights {{ year }}{% endblock %}
+{% block content %}
+<h2>Flights {{ year }} for {{ pilot|default:"all pilots" }}</h2>
+<div class="row month-nav">
+    <div class="col-xs-2"><a href="?year={{ year|add:'-1' }}{% if pilot %}&amp;pilot={{ pilot.pk }}{% endif %}">&lt;</a></div>
+    <div class="col-xs-8 text-center"><h2>{{ year }}</h2></div>
+    <div class="col-xs-2 text-right"><a href="?year={{ year|add:'1' }}{% if pilot %}&amp;pilot={{ pilot.pk }}{% endif %}">&gt;</a></div>
+</div>
+<table class="table">
+    <tr><th>Date</th><th>Passenger</th><th>Pilot</th><th>Status</th><th></th></tr>
+    {% for booking in bookings %}
+    <tr>
+        <td>{{ booking.booking_date|date:"d.m.Y" }}</td><td>{{ booking.passenger_name }}</td>
+        <td>{{ booking.assigned_pilot.name|default:"No pilot assigned" }}</td><td>{{ booking.status }}</td>
+        <td><a href="{% url 'booking_details' booking.id %}" class="btn btn-default">Details</a></td>
+    </tr>
+    {% endfor %}
+    <tfoot><tr><th colspan="5">{{ bookings|length }} bookings</th></tr></tfoot>
+</table>
+{% endblock %}

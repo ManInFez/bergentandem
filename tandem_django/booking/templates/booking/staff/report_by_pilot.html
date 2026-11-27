@@ -1,0 +1,20 @@
+{% extends "booking/base.html" %}
+{% block title %}Paid flights per pilot {{ year }}{% endblock %}
+{% block content %}
+<h2>Paid flights per pilot</h2>
+<div class="row month-nav">
+    <div class="col-xs-2"><a href="?year={{ year|add:'-1' }}">&lt;</a></div>
+    <div class="col-xs-8 text-center"><h2>{{ year }}</h2></div>
+    <div class="col-xs-2 text-right"><a href="?year={{ year|add:'1' }}">&gt;</a></div>
+</div>
+<table class="table">
+    <tr><th>Pilot</th><th>Completed Flights</th><th>Missing Status</th><th>Total</th></tr>
+    {% for row in rows %}
+    <tr>
+        <td><a href="{% url 'report_completed' %}?year={{ year }}&amp;pilot={{ row.pk }}">{{ row.name }}</a></td>
+        <td>{{ row.completed }}</td><td>{{ row.missing }}</td><td>{{ row.completed|add:row.missing }}</td>
+    </tr>
+    {% endfor %}
+    <tr><th>Total</th><th>{{ totals.completed }}</th><th>{{ totals.missing }}</th><th>{{ totals.total }}</th></tr>
+</table>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "booking/base.html" %}
+{% block title %}My flights{% endblock %}
+{% block content %}
+<h2>Flights for {{ user }}</h2>
+<form method="get" class="form-inline air-vertical">
+    <label>From: <input type="date" name="from" class="form-control" value="{{ from_date|date:'Y-m-d' }}"></label>
+    <label>To: <input type="date" name="to" class="form-control" value="{{ to_date|date:'Y-m-d' }}"></label>
+    <button type="submit" class="btn btn-default">Update</button>
+</form>
+<button class="btn btn-default" onclick="document.getElementById('report').classList.toggle('hidden')">Show report</button>
+<textarea id="report" class="form-control hidden" rows="{{ completed_count|add:1 }}0" readonly>{{ report }}</textarea>
+<table class="table">
+    <tr><th>Date</th><th>Passenger</th><th>Status</th><th></th></tr>
+    {% for booking in bookings %}
+    <tr>
+        <td>{{ booking.booking_date|date:"d.m.Y" }}</td><td>{{ booking.passenger_name }}</td><td>{{ booking.status }}</td>
+        <td><a href="{% url 'booking_details' booking.id %}" class="btn btn-default">Details</a></td>
+    </tr>
+    {% endfor %}
+    <tfoot><tr><th colspan="4">{{ completed_count }} completed of {{ bookings|length }} bookings</th></tr></tfoot>
+</table>
+{% endblock %}

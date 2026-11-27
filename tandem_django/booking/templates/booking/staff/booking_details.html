@@ -1,0 +1,75 @@
+{% extends "booking/base.html" %}{% load booking_extras %}
+{% block title %}Booking Details{% endblock %}
+{% block content %}
+<h2>Booking Details</h2>
+<div class="clearfix">
+    <ul class="nav navbar-nav">
+        {% if editable and not booking.canceled and not booking.completed or user.is_admin %}
+        <li><a href="{% url 'booking_edit' booking.id %}">Edit Booking Details</a></li>
+        <li><a href="{% url 'booking_assign_pilot' booking.id %}">Assign Pilot</a></li>
+        <li><a href="{% url 'booking_cancel' booking.id %}">Cancel Booking</a></li>
+        <li><a href="{% url 'booking_complete' booking.id %}">Complete Booking</a></li>
+        {% endif %}
+        <li><a href="{% url 'booking_create' %}?clone={{ booking.id }}">Clone Booking</a></li>
+    </ul>
+</div>
+
+<h3>Booking Info</h3>
+<dl class="dl-horizontal">
+    <dt>Booked Date</dt><dd>{{ booking.booking_date|date:"d.m.Y" }}</dd>
+    <dt>Time</dt><dd>{{ booking.time_display }}</dd>
+    <dt>Status</dt><dd>{{ booking.status }}</dd>
+    <dt>Passenger</dt><dd>{{ booking.passenger_name }}</dd>
+    <dt>Passenger Weight</dt><dd>{{ booking.passenger_weight|weight }}&nbsp;</dd>
+    <dt>Passenger Phone</dt><dd>{{ booking.passenger_phone|phone }}&nbsp;</dd>
+    <dt>Passenger Email</dt><dd>{{ booking.passenger_email }}&nbsp;</dd>
+    <dt>Passenger Fee</dt><dd>kr {{ booking.passenger_fee|floatformat:0 }}</dd>
+    <dt>Passenger Comment</dt><dd>{{ booking.comment|linebreaksbr }}&nbsp;</dd>
+    <dt>Assigned Pilot</dt>
+    <dd>{% if booking.assigned_pilot %}{{ booking.assigned_pilot.name }} ({{ booking.assigned_pilot.phone_number|phone }}){% else %}No pilot assigned{% endif %}</dd>
+    {% if booking.primary_booking %}
+    <dt>Linked bookings</dt>
+    <dd>This booking is in a group of {{ group_size }} bookings. Please coordinate time and place with the pilot of the
+        <a href="{% url 'booking_details' booking.primary_booking.id %}">primary booking</a>:
+        {% with p=booking.primary_booking.assigned_pilot %}{% if p %}{{ p.name }} ({{ p.phone_number|phone }}){% else %}pilot will be assigned by booking coordinator{% endif %}{% endwith %}
+    </dd>
+    {% endif %}
+</dl>
+
+{% if additional_bookings %}
+<h4>Linked bookings</h4>
+<p>This is the primary booking in a group of {{ group_size }} bookings. Please coordinate flight time and place with the primary passenger above and the other pilots below.</p>
+<table class="table">
+    <tr><th>Passenger</th><th>Pilot</th></tr>
+    {% for other in additional_bookings %}
+    <tr class="{% if other.canceled %}booking-canceled{% endif %}">
+        <td><a href="{% url 'booking_details' other.id %}">{{ other.passenger_name }}</a></td>
+        <td>{% if other.assigned_pilot %}{{ other.assigned_pilot.name }} ({{ other.assigned_pilot.phone_number|phone }}){% else %}No pilot assigned{% endif %}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% endif %}
+
+<h3>Booking History</h3>
+<table class="table">
+    <tr><th>Date</th><th>Message</th><th>User</th></tr>
+    {% for event in events %}
+    <tr>
+        <td>{{ event.event_date|date:"d.m.Y H:i" }}</td>
+        <td>{{ event.event_message|linebreaksbr }}</td>
+        <td>{% if event.user %}{{ event.user.name }} ({{ event.user.phone_number|phone }}){% endif %}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+{% if editable %}
+<h3>Add message</h3>
+<p>Add message to the booking and optionally send the message to the passenger</p>
+<form method="post" action="{% url 'booking_add_message' booking.id %}">
+    {% csrf_token %}
+    <div class="form-group">{{ message_form.event_message }}</div>
+    <div class="checkbox"><label>{{ message_form.send_to_passenger }} Send message to passenger via SMS/e-mail</label></div>
+    <button type="submit" class="btn btn-primary">Add Message</button>
+</form>
+{% endif %}
+{% endblock %}

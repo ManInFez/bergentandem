@@ -1,0 +1,11 @@
+{% extends "booking/base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<h2>Register</h2>
+<p>Create a new pilot account. An admin must approve your account before you get access to bookings.</p>
+<form method="post" class="form-horizontal">
+    {% csrf_token %}
+    {% include "booking/_form.html" %}
+    <div class="form-group"><div class="col-md-offset-3 col-md-9"><button type="submit" class="btn btn-primary">Register</button></div></div>
+</form>
+{% endblock %}

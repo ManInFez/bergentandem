@@ -1,0 +1,12 @@
+{% extends "booking/base.html" %}
+{% block title %}Frequently Asked Questions{% endblock %}
+{% block content %}
+<h2>Frequently Asked Questions</h2>
+{% for faq in content.FAQ.questions %}
+<div class="faq-wrap"><div class="faq-inner"><label>{{ faq.Q }}</label><p>{{ faq.A }}</p></div></div>
+{% endfor %}
+<div class="air-vertical">
+    <label>{{ content.FAQ.other.Q }}</label>
+    <p><a href="{% url 'contact' %}" class="btn btn-action">{{ content.FAQ.other.link.name }}</a></p>
+</div>
+{% endblock %}

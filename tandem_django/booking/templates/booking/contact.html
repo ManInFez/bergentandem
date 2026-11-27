@@ -1,0 +1,12 @@
+{% extends "booking/base.html" %}{% load static %}
+{% block title %}Contact{% endblock %}
+{% block content %}
+<h2>Contact</h2>
+<p>{{ content.clubname }}<br><a href="http://{{ content.contact.www }}">{{ content.contact.www }}</a></p>
+<p>
+    <strong>{{ content.contact.person }}</strong><br>
+    Phone: <a href="tel:{{ content.contact.phone }}">{{ content.contact.phone }}</a><br>
+    Email: <a href="mailto:{{ content.contact.email }}">{{ content.contact.email }}</a>
+</p>
+<p class="air-vertical"><a href="http://{{ content.contact.www }}"><img src="{% static 'booking/images/logo.png' %}" alt="{{ content.clubname }}"></a></p>
+{% endblock %}

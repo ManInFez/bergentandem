@@ -1,0 +1,24 @@
+{% extends "booking/base.html" %}
+{% block title %}Assign new pilot{% endblock %}
+{% block content %}
+<h2>Assign new pilot</h2>
+<p>If the currently assigned pilot is unable to make the flight, use this to find a new pilot from the available pilots
+    to take the flight. A message is sent to the passenger notifying them of the new pilot. If no other pilots are
+    available, the tandem coordinator is notified and tasked with finding a new pilot.</p>
+<form method="post" onsubmit="return confirm('Unassign the current pilot and find a new one?')">
+    {% csrf_token %}
+    <div class="form-group">{{ form.new_pilot_message }}</div>
+    <p>Select "Choose from available pilots" to make a fair selection of pilot based on priority. If no pilots are
+        available, you can use this dropdown to select a pilot not marked as available (remember to verify that the
+        pilot can actually make the flight first).</p>
+    <div class="form-group">
+        {% include "booking/staff/_pilot_selector.html" with field_name="new_pilot" empty_label="Choose from available pilots" selected_pilot="" %}
+        {% for e in form.new_pilot.errors %}<span class="text-danger">{{ e }}</span>{% endfor %}
+    </div>
+    <p>You can uncheck "send message to passenger" if you are changing the pilot after the flight was performed in
+        order to make the booking reflect reality (i.e. another pilot got the flight in the end).</p>
+    <div class="checkbox"><label>{{ form.notify_passenger }} Send message to passenger via SMS/e-mail</label></div>
+    <button type="submit" class="btn btn-info">Assign new pilot</button>
+</form>
+<p class="air-vertical"><a href="{% url 'booking_details' booking.id %}">Back to Booking Details</a></p>
+{% endblock %}
