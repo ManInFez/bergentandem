@@ -1,6 +1,6 @@
 # Tandem Booking (Django)
 
-A Django + SQLite rewrite of the ASP.NET Core tandem paragliding booking site in [`../src`](../src).
+A Django rewrite of the ASP.NET Core tandem paragliding booking site in [`../src`](../src).
 
 ## Features
 
@@ -32,13 +32,25 @@ docker build -t tandem-django .
 docker run -d --name tandem -p 8000:8000 --env-file .env -v tandem-data:/data tandem-django
 ```
 
-The SQLite database is stored at `/data/db.sqlite3`, so keep `/data` on a volume. Migrations run
-automatically on startup. If `DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD` are set, an
+Migrations run automatically on startup. If `DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD` are set, an
 initial admin user is created on first start.
 
 Put the container behind a TLS-terminating reverse proxy in production. When testing over plain
 `http://localhost`, set `DJANGO_SECURE_COOKIES=false` and `DJANGO_BEHIND_TLS_PROXY=false`, or login fails
 ("Origin checking failed").
+
+## Database
+
+- **Locally (default):** SQLite. Without `DATABASE_URL`, the database is `db.sqlite3` in this folder
+  (`/data/db.sqlite3` in the Docker image, so keep `/data` on a volume), or the path in `SQLITE_PATH`.
+- **Deployed:** PostgreSQL. Set `DATABASE_URL`, e.g. `postgres://user:password@db-host:5432/tandem`.
+  On Cloud Run with Cloud SQL, add the instance to the service (`--add-cloudsql-instances
+  PROJECT:REGION:INSTANCE`) and connect through its Unix socket:
+  `postgres://user:password@%2Fcloudsql%2FPROJECT%3AREGION%3AINSTANCE/tandem`.
+  Percent-encode special characters in the password, and preferably store the URL in Secret Manager.
+
+`DB_CONN_MAX_AGE` (default 60 seconds) controls how long PostgreSQL connections are reused. Data is not
+copied between the two databases; use `python manage.py dumpdata`/`loaddata` if you need to move it.
 
 ## Local development
 
