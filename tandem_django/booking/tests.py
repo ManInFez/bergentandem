@@ -171,6 +171,21 @@ class StaffTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertFalse(PilotAvailability.objects.exists())
 
+    def test_admin_can_delete_multiple_users_but_not_self(self):
+        url = reverse("user_delete")
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(url, {"ids": [self.pilot.pk]}).status_code, 403)
+        self.client.force_login(self.admin)
+        response = self.client.get(url, {"ids": [self.pilot.pk, self.other.pk, self.admin.pk]})
+        self.assertEqual([u.pk for u in response.context["users"]], [self.other.pk, self.pilot.pk])
+        self.assertEqual(response.context["assigned_bookings"], 1)
+        self.assertTrue(User.objects.filter(pk=self.pilot.pk).exists())  # GET only confirms
+        response = self.client.post(url, {"ids": [self.pilot.pk, self.other.pk, self.admin.pk]})
+        self.assertRedirects(response, reverse("user_list"))
+        self.assertEqual(list(User.objects.values_list("pk", flat=True)), [self.admin.pk])
+        self.booking.refresh_from_db()
+        self.assertIsNone(self.booking.assigned_pilot)
+
     def test_all_pages_render_for_admin(self):
         PilotAvailability.objects.create(pilot=self.other, date=self.day, time_slot=0)
         self.client.force_login(self.admin)
@@ -184,7 +199,8 @@ class StaffTests(TestCase):
             reverse("booking_complete", args=[pk]), reverse("pilot_availability"),
             reverse("pilot_availability") + f"?user={self.pilot.pk}", reverse("availability_overview"),
             reverse("report_completed"), reverse("report_by_pilot"), reverse("report_mine"),
-            reverse("user_list"), reverse("user_edit", args=[self.pilot.pk]), reverse("manage"),
+            reverse("user_list"), reverse("user_edit", args=[self.pilot.pk]), reverse("user_delete") + f"?ids={self.pilot.pk}",
+            reverse("manage"),
             reverse("password_change"),
         ]
         for url in urls:

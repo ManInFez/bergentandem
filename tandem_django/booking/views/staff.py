@@ -548,3 +548,29 @@ def user_edit(request, pk):
         messages.success(request, "User saved")
         return redirect(reverse("user_edit", args=[user.pk]))
     return render(request, "booking/staff/user_edit.html", {"form": form, "edited_user": user})
+
+
+@admin_required
+def user_delete(request):
+    """Confirm (GET) and delete (POST) the users given as ``ids``; admins cannot delete themselves."""
+    ids = [pk for pk in (request.POST if request.method == "POST" else request.GET).getlist("ids") if pk.isdigit()]
+    users = list(User.objects.filter(pk__in=ids).exclude(pk=request.user.pk).order_by("name", "email"))
+    if str(request.user.pk) in ids:
+        messages.error(request, "You cannot delete your own user")
+    if not users:
+        if str(request.user.pk) not in ids:
+            messages.error(request, "Select at least one user to delete")
+        return redirect("user_list")
+    if request.method == "POST":
+        names = ", ".join(str(u) for u in users)
+        User.objects.filter(pk__in=[u.pk for u in users]).delete()
+        logger.info("Users %s deleted by %s", ", ".join(u.email for u in users), request.user.email)
+        messages.success(request, f"Deleted {names}")
+        return redirect("user_list")
+    bookings = Booking.objects.filter(assigned_pilot__in=users)
+    return render(request, "booking/staff/user_delete.html", {
+        "users": users,
+        "assigned_bookings": bookings.filter(canceled=False).count(),
+        "completed_bookings": bookings.filter(completed=True).count(),
+        "availabilities": PilotAvailability.objects.filter(pilot__in=users).count(),
+    })

@@ -64,6 +64,28 @@ python manage.py runserver
 python manage.py test booking     # run the tests
 ```
 
+## Importing data from the old SQL Server database
+
+`import_mssql_backup` imports a SQL Server backup (`.bak`) of the old ASP.NET database into the configured
+database (`db.sqlite3` by default, or `SQLITE_PATH`/`DATABASE_URL`). Only SQL Server can read `.bak` files, so
+the command restores the backup in a temporary SQL Server Docker container, copies the data, and removes the
+container again. It needs Docker and `pymssql`:
+
+```bash
+pip install -r requirements-import.txt
+python manage.py migrate
+python manage.py import_mssql_backup /path/to/backup.bak --dry-run   # show what would be imported
+python manage.py import_mssql_backup /path/to/backup.bak
+```
+
+- Users, bookings, pilot assignments, booking history, pilot availability and sent SMS messages are imported
+  with their original IDs and timestamps. Running the import again updates the records instead of creating
+  duplicates. No SMS or e-mail is sent.
+- Users are matched by e-mail. Imported users have no password and must use *Forgot password* (or an admin
+  sets one with `python manage.py changepassword <email>`). Existing users keep their password and settings;
+  roles from the backup are only added. Users without an e-mail address are skipped.
+- Records that point to missing bookings, messages or pilots, and duplicate availability entries, are skipped.
+
 ## Configuration
 
 See [`.env.example`](.env.example) for all environment variables (secret key, hosts, SMS/SMTP
@@ -82,4 +104,4 @@ line (the same format as `docker run --env-file`).
 - The public booking wizard rejects dates in the past.
 - When a pilot adds availability that lets a booking without a pilot be assigned, the pilot and the
   passenger are now notified.
-- Existing SQL Server data is not migrated automatically.
+- Existing SQL Server data can be imported from a backup with `import_mssql_backup` (see above).

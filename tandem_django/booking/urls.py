@@ -37,6 +37,7 @@ urlpatterns = [
 
     path("users/", staff.user_list, name="user_list"),
     path("users/<int:pk>/edit/", staff.user_edit, name="user_edit"),
+    path("users/delete/", staff.user_delete, name="user_delete"),
 
     path("account/login/", auth_views.LoginView.as_view(template_name="booking/accounts/login.html"), name="login"),
     path("account/logout/", auth_views.LogoutView.as_view(), name="logout"),

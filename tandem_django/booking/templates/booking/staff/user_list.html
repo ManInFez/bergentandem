@@ -2,21 +2,54 @@
 {% block title %}Pilots{% endblock %}
 {% block content %}
 <h2>Pilots</h2>
+{% if user.is_admin %}
+<form method="get" action="{% url 'user_delete' %}" id="user-delete-form">
+    <button type="submit" class="btn btn-danger btn-sm" id="delete-selected" disabled>Delete selected</button>
+</form>
+{% endif %}
+<div class="table-responsive">
 <table class="table">
-    <tr><th>Name</th><th>Email</th><th>Phone</th><th>Tandem Pilot</th><th>Admin</th><th></th></tr>
+    <tr>
+        {% if user.is_admin %}<th><input type="checkbox" id="select-all" title="Select all"></th>{% endif %}
+        <th>Name</th><th>Email</th><th>Phone</th><th>Tandem Pilot</th><th>Admin</th><th></th>
+    </tr>
     {% for u in users %}
     <tr class="{% if not u.is_active %}booking-canceled{% endif %}">
+        {% if user.is_admin %}
+        <td>{% if u != user %}<input type="checkbox" name="ids" value="{{ u.pk }}" form="user-delete-form" class="user-select" aria-label="Select {{ u }}">{% endif %}</td>
+        {% endif %}
         <td>{{ u.name }}</td><td>{{ u.email }}</td><td>{{ u.phone_number|phone }}</td>
         <td>{{ u.is_pilot|yesno:"Yes,No" }}</td><td>{{ u.is_admin|yesno:"Yes,No" }}</td>
-        <td>
+        <td class="action-buttons">
             {% if user.is_admin %}
-            <a href="{% url 'user_edit' u.pk %}" class="btn btn-default">Edit</a>
-            <a href="{% url 'pilot_availability' %}?user={{ u.pk }}" class="btn btn-default">Availability</a>
+            <a href="{% url 'user_edit' u.pk %}" class="btn btn-default btn-sm">Edit</a>
+            <a href="{% url 'pilot_availability' %}?user={{ u.pk }}" class="btn btn-default btn-sm">Availability</a>
             {% endif %}
-            <a href="{% url 'booking_list' %}?pilot={{ u.pk }}" class="btn btn-default">Bookings</a>
-            {% if user.is_admin %}<a href="{% url 'report_completed' %}?pilot={{ u.pk }}" class="btn btn-default">Completed bookings</a>{% endif %}
+            <a href="{% url 'booking_list' %}?pilot={{ u.pk }}" class="btn btn-default btn-sm">Bookings</a>
+            {% if user.is_admin %}
+            <a href="{% url 'report_completed' %}?pilot={{ u.pk }}" class="btn btn-default btn-sm">Completed bookings</a>
+            {% if u != user %}<a href="{% url 'user_delete' %}?ids={{ u.pk }}" class="btn btn-danger btn-sm">Delete</a>{% endif %}
+            {% endif %}
         </td>
     </tr>
     {% endfor %}
 </table>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if user.is_admin %}
+<script>
+$(function () {
+    var $boxes = $(".user-select");
+    function update() {
+        var checked = $boxes.filter(":checked").length;
+        $("#delete-selected").prop("disabled", !checked).text(checked ? "Delete selected (" + checked + ")" : "Delete selected");
+        $("#select-all").prop("checked", checked && checked === $boxes.length);
+    }
+    $("#select-all").on("change", function () { $boxes.prop("checked", this.checked); update(); });
+    $boxes.on("change", update);
+    update();
+});
+</script>
+{% endif %}
 {% endblock %}

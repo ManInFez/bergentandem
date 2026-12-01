@@ -27,3 +27,4 @@
 .pilot-option.available { background-color: lightgreen; }
 .pilot-option.unavailable { background-color: lightsalmon; }
 .form-control { max-width: 400px; }
+.action-buttons { white-space: nowrap; }

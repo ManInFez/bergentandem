@@ -1,0 +1,21 @@
+{% extends "booking/base.html" %}
+{% block title %}Delete {{ users|length }} user{{ users|pluralize }}{% endblock %}
+{% block content %}
+<h2>Delete {{ users|length }} user{{ users|pluralize }}</h2>
+<p>Do you really want to permanently delete the following user{{ users|pluralize }}?</p>
+<ul>
+    {% for u in users %}<li><strong>{{ u }}</strong> ({{ u.email }})</li>{% endfor %}
+</ul>
+<ul>
+    <li>{{ assigned_bookings }} booking{{ assigned_bookings|pluralize }} assigned to {{ users|pluralize:"this pilot,these pilots" }}
+        ({{ completed_bookings }} completed) will no longer have a pilot.</li>
+    <li>The booking assignment history and {{ availabilities }} availability entr{{ availabilities|pluralize:"y,ies" }} will be deleted.</li>
+</ul>
+<p>To keep the history, deactivate the user{{ users|pluralize }} instead (uncheck "Active" under Edit).</p>
+<form method="post" class="action-buttons">
+    {% csrf_token %}
+    {% for u in users %}<input type="hidden" name="ids" value="{{ u.pk }}">{% endfor %}
+    <button type="submit" class="btn btn-danger">Delete {{ users|length }} user{{ users|pluralize }}</button>
+    <a href="{% url 'user_list' %}" class="btn btn-default">Cancel</a>
+</form>
+{% endblock %}
