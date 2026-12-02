@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.views.generic import RedirectView
 
+from .forms import PasswordResetForm
 from .views import accounts, public, staff
 
 urlpatterns = [
@@ -48,7 +49,8 @@ urlpatterns = [
     path("account/password/change/done/", auth_views.PasswordChangeDoneView.as_view(
         template_name="booking/accounts/message.html", extra_context={"title": "Password changed", "text": "Your password has been changed."}),
          name="password_change_done"),
-    path("account/password/reset/", auth_views.PasswordResetView.as_view(template_name="booking/accounts/password_reset.html"), name="password_reset"),
+    path("account/password/reset/", auth_views.PasswordResetView.as_view(
+        template_name="booking/accounts/password_reset.html", form_class=PasswordResetForm), name="password_reset"),
     path("account/password/reset/done/", auth_views.PasswordResetDoneView.as_view(
         template_name="booking/accounts/message.html", extra_context={"title": "Forgot password confirmation", "text": "Please check your email to reset your password."}), name="password_reset_done"),
     path("account/password/reset/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(template_name="booking/accounts/password_reset_confirm.html"),

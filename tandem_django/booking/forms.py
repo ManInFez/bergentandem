@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import password_validation
+from django.contrib.auth.forms import PasswordResetForm as DjangoPasswordResetForm
 
 from .models import TIME_SLOT_CHOICES, Booking, User
 from .services.sms import format_phone_number
@@ -15,6 +16,14 @@ class BootstrapMixin:
             if isinstance(widget, (forms.CheckboxInput, forms.HiddenInput)):
                 continue
             widget.attrs.setdefault("class", "form-control")
+
+
+class PasswordResetForm(DjangoPasswordResetForm):
+    """Unlike Django's form, also emails users without a usable password (e.g. users from the data import),
+    since resetting is the only way for them to set one."""
+
+    def get_users(self, email):
+        return User.objects.filter(email__iexact=email, is_active=True)
 
 
 def clean_phone(value, required=False):

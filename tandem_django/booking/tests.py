@@ -215,6 +215,17 @@ class StaffTests(TestCase):
                 self.assertEqual(self.client.get(url).status_code, 200)
 
 
+class PasswordResetTests(TestCase):
+    def test_reset_email_sent_to_user_without_usable_password(self):
+        from django.core import mail
+
+        user = User(email="imported@example.com", name="Imported")
+        user.set_unusable_password()
+        user.save()
+        self.client.post(reverse("password_reset"), {"email": "IMPORTED@example.com"})
+        self.assertEqual([m.to for m in mail.outbox], [["imported@example.com"]])
+
+
 class DataImportTests(TestCase):
     BOOKING_ID = "ce29d356c5da43f89b77444ad466dec3"
 
