@@ -12,37 +12,16 @@ import secrets
 import subprocess
 import time
 import uuid
-from datetime import datetime, timezone as dt_timezone
-from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
-from django.utils import timezone
 
-from booking.models import BookedPilot, Booking, BookingEvent, PilotAvailability, SentSmsMessage, SentSmsMessagePart, User
+from booking.services.data_import import LEGACY_TABLES, REQUIRED_TABLES, DataImporter
 
 DEFAULT_IMAGE = "mcr.microsoft.com/mssql/server:2022-latest"
 BACKUP_PATH_IN_CONTAINER = "/var/opt/mssql/import.bak"
 RESTORED_DB = "legacy_import"
-BATCH_SIZE = 500
-
-# Legacy table names; versions before the RTM rename (2016) used singular names.
-LEGACY_TABLES = {
-    "users": ["AspNetUsers"],
-    "bookings": ["Bookings", "Booking"],
-    "booked_pilots": ["BookedPilots", "BookedPilot"],
-    "events": ["BookingEvent", "BookingEvents"],
-    "availabilities": ["PilotAvailabilities", "PilotAvailability"],
-    "sms_messages": ["SentSmsMessages", "SentSmsMessage"],
-    "sms_parts": ["SentSmsMessageParts", "SentSmsMessagePart"],
-}
-REQUIRED_TABLES = ("users", "bookings")
-
-
-class DryRunRollback(Exception):
-    pass
 
 
 class Command(BaseCommand):
@@ -64,18 +43,7 @@ class Command(BaseCommand):
 
         self.stdout.write(f"Target database: {settings.DATABASES['default']['NAME']}")
         tables = self.read_backup(backup.resolve(), image, keep_container)
-        self.counts = {}
-        try:
-            with transaction.atomic():
-                self.import_all(tables)
-                if dry_run:
-                    raise DryRunRollback
-        except DryRunRollback:
-            self.stdout.write(self.style.WARNING("Dry run: nothing was saved."))
-        for label, count in self.counts.items():
-            self.stdout.write(f"{label}: {count['created']} created, {count['updated']} updated, {count['skipped']} skipped")
-        if not dry_run:
-            self.stdout.write(self.style.SUCCESS("Import finished."))
+        run_import(self, tables, dry_run)
 
     # --- SQL Server in Docker ---------------------------------------------------------------------
 
@@ -173,211 +141,19 @@ class Command(BaseCommand):
             tables[key] = cursor.fetchall()
         return tables
 
-    # --- Import into Django -----------------------------------------------------------------------
 
-    def count(self, label, key, n=1):
-        self.counts.setdefault(label, {"created": 0, "updated": 0, "skipped": 0})[key] += n
-
-    def import_all(self, tables):
-        users = self.import_users(tables["users"])
-        bookings = self.import_bookings(tables["bookings"], users)
-        self.import_booked_pilots(tables["booked_pilots"], users, bookings)
-        self.import_events(tables["events"], users, bookings)
-        self.import_availabilities(tables["availabilities"], users)
-        messages = self.import_sms_messages(tables["sms_messages"], bookings)
-        self.import_sms_parts(tables["sms_parts"], messages)
-
-    def import_users(self, rows):
-        """Returns legacy user id -> Django user id.
-
-        New users get no usable password. Existing users keep their password and settings, only empty
-        profile fields are filled in, and roles are only added, never removed.
-        """
-        mapping = {}
-        for row in rows:
-            email = text(row.get("Email")) or text(row.get("UserName"))
-            if "@" not in email:
-                self.stdout.write(self.style.WARNING(f"Skipping user {row.get('Id')} without an e-mail address"))
-                self.count("Users", "skipped")
-                continue
-            email = User.objects.normalize_email(email)
-            profile = {
-                "name": text(row.get("Name"), User, "name"),
-                "phone_number": text(row.get("PhoneNumber"), User, "phone_number"),
-                "min_passenger_weight": positive(row.get("MinPassengerWeight")),
-                "max_passenger_weight": positive(row.get("MaxPassengerWeight")),
-            }
-            user = User.objects.filter(email__iexact=email).first()
-            if user is None:
-                user = User(
-                    email=email,
-                    is_pilot=bool(row.get("IsPilot")),
-                    is_admin=bool(row.get("IsAdmin")),
-                    email_notification=row.get("EmailNotification") is not False,
-                    sms_notification=row.get("SmsNotification") is not False,
-                    **profile,
-                )
-                user.set_unusable_password()
-                user.save()
-                self.count("Users", "created")
-            else:
-                user.is_pilot = user.is_pilot or bool(row.get("IsPilot"))
-                user.is_admin = user.is_admin or bool(row.get("IsAdmin"))
-                for field, value in profile.items():
-                    if getattr(user, field) in (None, "") and value not in (None, ""):
-                        setattr(user, field, value)
-                user.save()
-                self.count("Users", "updated")
-            mapping[user_key(row.get("Id"))] = user.pk
-        return mapping
-
-    def upsert(self, model, label, objects, timestamp_field=None):
-        """Insert or update ``objects`` by primary key, keeping their original timestamps."""
-        if not objects:
-            return
-        existing = existing_ids(model, [obj.pk for obj in objects])
-        new = [obj for obj in objects if obj.pk not in existing]
-        old = [obj for obj in objects if obj.pk in existing]
-        fields = [f.name for f in model._meta.concrete_fields if not f.primary_key]
-        if timestamp_field:
-            timestamps = {obj.pk: getattr(obj, timestamp_field) or timezone.now() for obj in objects}
-        model.objects.bulk_create(new, batch_size=BATCH_SIZE)
-        to_update = old
-        if timestamp_field:
-            # bulk_create applies auto_now_add; restore the original values afterwards.
-            for obj in new:
-                setattr(obj, timestamp_field, timestamps[obj.pk])
-            to_update = old + new
-        model.objects.bulk_update(to_update, fields, batch_size=BATCH_SIZE)
-        self.count(label, "created", len(new))
-        self.count(label, "updated", len(old))
-
-    def import_bookings(self, rows, users):
-        ids = {to_uuid(row["Id"]) for row in rows}
-        referenced = {to_uuid(row.get("PrimaryBookingId")) for row in rows} - ids - {None}
-        known = ids | existing_ids(Booking, referenced)
-        objects = []
-        for row in rows:
-            primary = to_uuid(row.get("PrimaryBookingId"))
-            objects.append(
-                Booking(
-                    id=to_uuid(row["Id"]),
-                    date_registered=aware(row.get("DateRegistered")),
-                    booking_date=to_date(row["BookingDate"]),
-                    time_slot=time_slot(row.get("TimeSlot")),
-                    canceled=bool(row.get("Canceled")),
-                    completed=bool(row.get("Completed")),
-                    passenger_fee=Decimal(row.get("PassengerFee") or 0),
-                    passenger_weight=positive(row.get("PassengerWeight")),
-                    passenger_name=text(row.get("PassengerName"), Booking, "passenger_name"),
-                    passenger_email=text(row.get("PassengerEmail"), Booking, "passenger_email"),
-                    passenger_phone=text(row.get("PassengerPhone"), Booking, "passenger_phone"),
-                    comment=text(row.get("Comment")),
-                    assigned_pilot_id=users.get(user_key(row.get("AssignedPilotId"))),
-                    primary_booking_id=primary if primary in known else None,
-                )
-            )
-        self.upsert(Booking, "Bookings", objects, "date_registered")
-        return known
-
-    def import_booked_pilots(self, rows, users, bookings):
-        objects = []
-        for row in rows:
-            booking_id = to_uuid(row.get("BookingId"))
-            pilot_id = users.get(user_key(row.get("PilotId")))
-            if booking_id not in bookings or pilot_id is None:
-                self.count("Pilot assignments", "skipped")
-                continue
-            objects.append(
-                BookedPilot(
-                    id=to_uuid(row["Id"]),
-                    booking_id=booking_id,
-                    pilot_id=pilot_id,
-                    assigned_date=aware(row.get("AssignedDate")),
-                    confirmed=bool(row.get("Confirmed")),
-                    canceled=bool(row.get("Canceled")),
-                )
-            )
-        self.upsert(BookedPilot, "Pilot assignments", objects, "assigned_date")
-
-    def import_events(self, rows, users, bookings):
-        objects = []
-        for row in rows:
-            booking_id = to_uuid(row.get("BookingId"))
-            if booking_id not in bookings:
-                self.count("Booking events", "skipped")
-                continue
-            objects.append(
-                BookingEvent(
-                    id=to_uuid(row["Id"]),
-                    booking_id=booking_id,
-                    event_date=aware(row.get("EventDate")),
-                    event_message=text(row.get("EventMessage")),
-                    user_id=users.get(user_key(row.get("UserId"))),
-                )
-            )
-        self.upsert(BookingEvent, "Booking events", objects, "event_date")
-
-    def import_availabilities(self, rows, users):
-        # (pilot, date, time slot) must be unique; existing rows with another id win.
-        taken = {
-            (pilot_id, day, slot): pk
-            for pk, pilot_id, day, slot in PilotAvailability.objects.filter(pilot_id__in=set(users.values()))
-            .values_list("pk", "pilot_id", "date", "time_slot")
-        }
-        objects = []
-        for row in rows:
-            pilot_id = users.get(user_key(row.get("PilotId")))
-            if pilot_id is None or row.get("Date") is None:
-                self.count("Pilot availability", "skipped")
-                continue
-            obj = PilotAvailability(
-                id=to_uuid(row["Id"]), pilot_id=pilot_id, date=to_date(row["Date"]), time_slot=time_slot(row.get("TimeSlot"))
-            )
-            if taken.setdefault((obj.pilot_id, obj.date, obj.time_slot), obj.pk) != obj.pk:
-                self.count("Pilot availability", "skipped")
-                continue
-            objects.append(obj)
-        self.upsert(PilotAvailability, "Pilot availability", objects)
-
-    def import_sms_messages(self, rows, bookings):
-        objects = []
-        for row in rows:
-            booking_id = to_uuid(row.get("BookingId"))
-            objects.append(
-                SentSmsMessage(
-                    id=to_uuid(row["Id"]),
-                    booking_id=booking_id if booking_id in bookings else None,
-                    recipient_number=text(row.get("RecipientNumber"), SentSmsMessage, "recipient_number"),
-                    message_text=text(row.get("MessageText")),
-                    sent_date=aware(row.get("SentDate")),
-                )
-            )
-        self.upsert(SentSmsMessage, "SMS messages", objects, "sent_date")
-        return {obj.pk for obj in objects}
-
-    def import_sms_parts(self, rows, messages):
-        objects = []
-        for row in rows:
-            message_id = to_uuid(row.get("MessageId"))
-            if message_id not in messages:
-                self.count("SMS message parts", "skipped")
-                continue
-            objects.append(
-                SentSmsMessagePart(
-                    id=to_uuid(row["Id"]),
-                    message_id=message_id,
-                    gateway_message_id=text(row.get("GatewayMessageId"), SentSmsMessagePart, "gateway_message_id"),
-                    status_code=text(row.get("StatusCode"), SentSmsMessagePart, "status_code"),
-                    status_text=text(row.get("StatusText")),
-                    delivery_report_date=aware(row.get("DeliveryReportDate")),
-                    delivery_report_status=text(row.get("DeliveryReportStatus"), SentSmsMessagePart, "delivery_report_status"),
-                    delivery_report_error_code=text(
-                        row.get("DeliveryReportErrorCode"), SentSmsMessagePart, "delivery_report_error_code"
-                    ),
-                )
-            )
-        self.upsert(SentSmsMessagePart, "SMS message parts", objects)
+def run_import(command, tables, dry_run):
+    """Import ``tables`` with ``DataImporter`` and print the result (shared with ``import_sqlite``)."""
+    counts = DataImporter(warn=lambda message: command.stdout.write(command.style.WARNING(message))).run(tables, dry_run)
+    if dry_run:
+        command.stdout.write(command.style.WARNING("Dry run: nothing was saved."))
+    for label, count in counts.items():
+        command.stdout.write(
+            f"{label}: {count['created']} created, {count['updated']} updated, {count['unchanged']} unchanged, "
+            f"{count['skipped']} skipped"
+        )
+    if not dry_run:
+        command.stdout.write(command.style.SUCCESS("Import finished."))
 
 
 def sql_error(exc):
@@ -385,49 +161,3 @@ def sql_error(exc):
     if len(args) >= 2 and isinstance(args[1], bytes):
         return args[1].decode(errors="replace").split("DB-Lib error")[0].strip()
     return str(exc)
-
-
-def existing_ids(model, ids):
-    ids = list(ids)
-    found = set()
-    for start in range(0, len(ids), BATCH_SIZE):
-        found.update(model.objects.filter(pk__in=ids[start : start + BATCH_SIZE]).values_list("pk", flat=True))
-    return found
-
-
-def text(value, model=None, field_name=None):
-    value = "" if value is None else str(value).strip()
-    if model is not None and model._meta.get_field(field_name).max_length:
-        value = value[: model._meta.get_field(field_name).max_length]
-    return value
-
-
-def to_uuid(value):
-    if value in (None, ""):
-        return None
-    return value if isinstance(value, uuid.UUID) else uuid.UUID(str(value))
-
-
-def user_key(value):
-    return str(value).strip().lower() if value else None
-
-
-def aware(value):
-    """The old application stored timestamps in UTC without time zone information."""
-    if value is None:
-        return None
-    if not isinstance(value, datetime):
-        value = datetime.combine(value, datetime.min.time())
-    return value if timezone.is_aware(value) else timezone.make_aware(value, dt_timezone.utc)
-
-
-def to_date(value):
-    return value.date() if isinstance(value, datetime) else value
-
-
-def positive(value):
-    return int(value) if value is not None and int(value) >= 0 else None
-
-
-def time_slot(value):
-    return max(0, int(value or 0))

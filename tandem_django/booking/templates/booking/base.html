@@ -45,6 +45,7 @@
                             {% if user.is_pilot %}<li><a href="{% url 'pilot_availability' %}">Availability</a></li>{% endif %}
                             {% if user.is_admin %}<li><a href="{% url 'availability_overview' %}">Availability Overview</a></li>{% endif %}
                             <li><a href="{% url 'booking_list' %}">Bookings</a></li>
+                            {% if user.is_admin %}<li><a href="{% url 'data_import' %}">Import data</a></li>{% endif %}
                         </ul>
                     </li>
                     {% endif %}

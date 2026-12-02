@@ -26,4 +26,4 @@ VOLUME ["/data"]
 EXPOSE 8000
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
-CMD ["sh", "-c", "exec gunicorn tandembooking.wsgi:application --bind 0.0.0.0:${PORT} --workers ${GUNICORN_WORKERS:-3} --access-logfile - --no-control-socket"]
+CMD ["sh", "-c", "exec gunicorn tandembooking.wsgi:application --bind 0.0.0.0:${PORT} --workers ${GUNICORN_WORKERS:-3} --timeout ${GUNICORN_TIMEOUT:-120} --access-logfile - --no-control-socket"]

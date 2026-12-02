@@ -156,6 +156,11 @@ class CompleteBookingForm(BootstrapMixin, forms.Form):
     passenger_fee = forms.IntegerField(label="Passenger fee", min_value=0)
 
 
+class DataImportForm(BootstrapMixin, forms.Form):
+    database = forms.FileField(label="SQLite database file", help_text="For example db.sqlite3")
+    dry_run = forms.BooleanField(label="Dry run (show what would be imported without saving)", required=False, initial=True)
+
+
 class ContactInfoForm(forms.Form):
     name = forms.CharField(max_length=200, error_messages={"required": "Please enter your name"})
     phone_number = forms.CharField(max_length=32, error_messages={"required": "Please enter a valid phone number"})

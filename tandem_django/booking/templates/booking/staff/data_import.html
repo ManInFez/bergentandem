@@ -1,0 +1,33 @@
+{% extends "booking/base.html" %}
+{% block title %}Import data{% endblock %}
+{% block content %}
+<h2>Import data</h2>
+{% if counts is not None %}
+<div class="alert {% if dry_run %}alert-warning{% else %}alert-success{% endif %}">
+    {% if dry_run %}Dry run of {{ file_name }}: nothing was saved.{% else %}Imported {{ file_name }}.{% endif %}
+</div>
+<table class="table table-condensed">
+    <tr><th>Records</th><th>Created</th><th>Updated</th><th>Unchanged</th><th>Skipped</th></tr>
+    {% for label, count in counts.items %}
+    <tr><td>{{ label }}</td><td>{{ count.created }}</td><td>{{ count.updated }}</td><td>{{ count.unchanged }}</td><td>{{ count.skipped }}</td></tr>
+    {% empty %}
+    <tr><td colspan="5">The database contains no records.</td></tr>
+    {% endfor %}
+</table>
+{% for warning in warnings %}<div class="text-warning">{{ warning }}</div>{% endfor %}
+{% endif %}
+<p>Upload an SQLite database of this site (for example a local <code>db.sqlite3</code>) to copy its users, bookings,
+    pilot assignments, booking history, pilot availability and sent SMS messages into this site's database.</p>
+<ul>
+    <li>Records keep their IDs and timestamps. Importing the same file again updates them instead of creating duplicates.
+        No SMS or e-mail is sent.</li>
+    <li>Users are matched by e-mail. New users keep their password from the file. Existing users keep their password and
+        settings; roles from the file are only added.</li>
+    <li>Run a dry run first to see what would be imported.</li>
+</ul>
+<form method="post" enctype="multipart/form-data" class="form-horizontal">
+    {% csrf_token %}
+    {% include "booking/_form.html" %}
+    <div class="form-group"><div class="col-md-offset-3 col-md-9"><button type="submit" class="btn btn-primary">Import</button></div></div>
+</form>
+{% endblock %}

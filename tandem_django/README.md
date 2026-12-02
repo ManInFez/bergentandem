@@ -49,8 +49,8 @@ Put the container behind a TLS-terminating reverse proxy in production. When tes
   `postgres://user:password@%2Fcloudsql%2FPROJECT%3AREGION%3AINSTANCE/tandem`.
   Percent-encode special characters in the password, and preferably store the URL in Secret Manager.
 
-`DB_CONN_MAX_AGE` (default 60 seconds) controls how long PostgreSQL connections are reused. Data is not
-copied between the two databases; use `python manage.py dumpdata`/`loaddata` if you need to move it.
+`DB_CONN_MAX_AGE` (default 60 seconds) controls how long PostgreSQL connections are reused. To copy the data
+from a local SQLite database to PostgreSQL, upload it under *Manage → Import data* (see below).
 
 ## Local development
 
@@ -86,6 +86,26 @@ python manage.py import_mssql_backup /path/to/backup.bak
   roles from the backup are only added. Users without an e-mail address are skipped.
 - Records that point to missing bookings, messages or pilots, and duplicate availability entries, are skipped.
 
+## Importing an SQLite database
+
+Admins can upload an SQLite database of this site (for example a local `db.sqlite3`, such as one filled by
+`import_mssql_backup`) under *Manage → Import data*. Its users, bookings, pilot assignments, booking history,
+pilot availability and sent SMS messages are copied into the configured database, e.g. the PostgreSQL database
+of a deployed site. The same works from the command line:
+
+```bash
+python manage.py import_sqlite /path/to/db.sqlite3 --dry-run   # show what would be imported
+python manage.py import_sqlite /path/to/db.sqlite3
+```
+
+- It works like `import_mssql_backup`: records keep their IDs and timestamps, importing again only updates
+  changed records, nothing is sent, and users are matched by e-mail (existing users keep their password and
+  settings; roles are only added). New users keep their password and active flag from the file.
+- The import runs in one transaction; if it fails, nothing is saved.
+- Large imports take a while. The Docker image gives requests up to `GUNICORN_TIMEOUT` seconds (default 120).
+  Cloud Run limits uploads to 32 MB; for larger files, run the command with `DATABASE_URL` pointing to the
+  deployed database (e.g. through the Cloud SQL Auth Proxy).
+
 ## Configuration
 
 See [`.env.example`](.env.example) for all environment variables (secret key, hosts, SMS/SMTP
@@ -104,4 +124,5 @@ line (the same format as `docker run --env-file`).
 - The public booking wizard rejects dates in the past.
 - When a pilot adds availability that lets a booking without a pilot be assigned, the pilot and the
   passenger are now notified.
-- Existing SQL Server data can be imported from a backup with `import_mssql_backup` (see above).
+- Existing SQL Server data can be imported from a backup with `import_mssql_backup`, and SQLite databases of
+  this site under *Manage → Import data* (see above).

@@ -2,13 +2,15 @@
 
 import json
 import logging
+import os
+import tempfile
 from collections import Counter
 from datetime import date as date_cls, timedelta
 
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.db.models import Count, Q
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,12 +24,14 @@ from ..forms import (
     CancelBookingForm,
     CompleteBookingForm,
     CreateBookingForm,
+    DataImportForm,
     EditBookingForm,
     UserEditForm,
 )
 from ..models import TIME_SLOTS, Booking, PilotAvailability, User
 from ..permissions import admin_required, can_edit_booking, validated_required
 from ..services import messaging
+from ..services.data_import import DataImporter, DataImportError, read_sqlite
 from ..services.booking_service import (
     add_event,
     assign_new_pilot,
@@ -574,3 +578,33 @@ def user_delete(request):
         "completed_bookings": bookings.filter(completed=True).count(),
         "availabilities": PilotAvailability.objects.filter(pilot__in=users).count(),
     })
+
+
+@admin_required
+def data_import(request):
+    """Upload an SQLite database of this application and import its data (see ``services.data_import``)."""
+    context = {"counts": None}
+    form = DataImportForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and form.is_valid():
+        upload, dry_run = form.cleaned_data["database"], form.cleaned_data["dry_run"]
+        warnings = []
+        fd, path = tempfile.mkstemp(suffix=".sqlite3")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                for chunk in upload.chunks():
+                    f.write(chunk)
+            counts = DataImporter(warn=warnings.append).run(read_sqlite(path), dry_run)
+        except DataImportError as exc:
+            form.add_error("database", str(exc))
+        except DatabaseError as exc:
+            logger.exception("Data import from %s failed", upload.name)
+            form.add_error("database", f"The import failed and nothing was saved: {exc}")
+        else:
+            if not dry_run:
+                logger.info("Data imported from %s by %s: %s", upload.name, request.user.email, counts)
+                form = DataImportForm()
+            context.update(counts=counts, dry_run=dry_run, warnings=warnings, file_name=upload.name)
+        finally:
+            os.unlink(path)
+    context["form"] = form
+    return render(request, "booking/staff/data_import.html", context)

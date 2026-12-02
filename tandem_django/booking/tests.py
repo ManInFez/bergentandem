@@ -2,6 +2,8 @@ import json
 from datetime import timedelta
 from types import SimpleNamespace
 
+from django.contrib.auth.hashers import make_password
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -202,6 +204,7 @@ class StaffTests(TestCase):
             reverse("user_list"), reverse("user_edit", args=[self.pilot.pk]), reverse("user_delete") + f"?ids={self.pilot.pk}",
             reverse("manage"),
             reverse("password_change"),
+            reverse("data_import"),
         ]
         for url in urls:
             with self.subTest(url=url):
@@ -210,6 +213,76 @@ class StaffTests(TestCase):
         for url in (reverse("login"), reverse("register"), reverse("password_reset")):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class DataImportTests(TestCase):
+    BOOKING_ID = "ce29d356c5da43f89b77444ad466dec3"
+
+    def setUp(self):
+        self.admin = make_user("admin@example.com", is_admin=True)
+        self.existing = make_user("pilot@example.com")
+        self.client.force_login(self.admin)
+
+    def make_sqlite(self):
+        """A database with (a subset of) the tables of this application, as SQLite stores them."""
+        import os
+        import sqlite3
+        import tempfile
+
+        fd, path = tempfile.mkstemp(suffix=".sqlite3")
+        os.close(fd)
+        self.addCleanup(os.unlink, path)
+        conn = sqlite3.connect(path)
+        conn.executescript(f"""
+            CREATE TABLE booking_user (id integer, password text, is_active bool, email text, name text,
+                                       is_pilot bool, is_admin bool);
+            INSERT INTO booking_user VALUES (7, 'other-hash', 1, 'PILOT@example.com', 'Old Name', 1, 0),
+                                            (9, '{make_password("imported123")}', 0, 'new@example.com', 'New', 1, 1);
+            CREATE TABLE booking_booking (id char(32), date_registered datetime, booking_date date, time_slot int,
+                                          passenger_fee decimal, passenger_name text, assigned_pilot_id int,
+                                          primary_booking_id char(32));
+            INSERT INTO booking_booking VALUES ('{self.BOOKING_ID}', '2020-05-14 19:18:26.975289', '2020-06-06', 2,
+                                                1700, 'Ola', 7, NULL);
+            CREATE TABLE booking_bookingevent (id char(32), event_date datetime, event_message text,
+                                               booking_id char(32), user_id int);
+            INSERT INTO booking_bookingevent VALUES ('87e970fa09c74164a38cb0aabfb6ba91', '2020-05-14 19:18:27',
+                                                     'Assigned', '{self.BOOKING_ID}', 9);
+        """)
+        conn.commit()
+        conn.close()
+        return path
+
+    def upload(self, path, dry_run=False):
+        with open(path, "rb") as f:
+            data = {"database": f, **({"dry_run": "on"} if dry_run else {})}
+            return self.client.post(reverse("data_import"), data)
+
+    def test_upload_imports_records_and_maps_users_by_email(self):
+        path = self.make_sqlite()
+        self.assertContains(self.upload(path, dry_run=True), "nothing was saved")
+        self.assertFalse(Booking.objects.exists())
+
+        self.assertContains(self.upload(path), "Imported")
+        booking = Booking.objects.get(pk=self.BOOKING_ID)
+        self.assertEqual(booking.assigned_pilot, self.existing)
+        self.assertEqual(booking.date_registered.isoformat(), "2020-05-14T19:18:26.975289+00:00")
+        self.assertEqual(booking.events.get().user.email, "new@example.com")
+        self.existing.refresh_from_db()
+        self.assertTrue(self.existing.check_password("secret123"))
+        self.assertEqual(self.existing.name, "Pilot")
+        self.assertTrue(self.existing.is_pilot)
+        new = User.objects.get(email="new@example.com")
+        self.assertTrue(new.check_password("imported123"))
+        self.assertFalse(new.is_active)
+
+        response = self.upload(path)
+        self.assertEqual(response.context["counts"]["Bookings"], {"created": 0, "updated": 0, "unchanged": 1, "skipped": 0})
+
+    def test_invalid_file_and_non_admin_are_rejected(self):
+        response = self.client.post(reverse("data_import"), {"database": SimpleUploadedFile("db.sqlite3", b"nope")})
+        self.assertContains(response, "not an SQLite database")
+        self.client.force_login(self.existing)
+        self.assertEqual(self.client.get(reverse("data_import")).status_code, 403)
 
 
 class StaticReferenceTests(TestCase):
