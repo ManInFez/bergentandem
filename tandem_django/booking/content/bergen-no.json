@@ -135,7 +135,7 @@
       },
       {
         "Q": "Hvor mye koster det?",
-        "A": "Ordinær pris er 1700 NOK. For video/bilder ved bruk av pilotens eget utstyr kommer det et tillegg på 200 NOK. "
+        "A": "Ordinær pris er {passenger_fee} NOK. For video/bilder ved bruk av pilotens eget utstyr kommer det et tillegg på {video_fee} NOK. "
       },
       {
         "Q": "Hvem organiserer tandemparagliding?",

@@ -135,7 +135,7 @@
       },
       {
         "Q": "How much does it cost?",
-        "A": "Standard fee is 1700 NOK. For video/photo using pilots equipment comes an extra 200 NOK. "
+        "A": "Standard fee is {passenger_fee} NOK. For video/photo using pilots equipment comes an extra {video_fee} NOK. "
       },
       {
         "Q": "Who organizes tandem paragliding?",

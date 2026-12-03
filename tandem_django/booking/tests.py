@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from .models import BookedPilot, Booking, PilotAvailability, SentSmsMessage, User
 from .services.booking_service import assign_new_pilots, find_available_pilots, set_pilot
+from .services.content import get_content
 from .services.passenger_assignment import max_pilot_matching
 
 
@@ -128,6 +129,23 @@ class LanguageTests(TestCase):
         self.assertContains(self.client.get("/en/contact/"), "Contact us")
         self.assertContains(self.client.get("/contact/"), "Contact us")
         self.assertContains(self.client.get("/NO/"), "Kontakt oss")
+
+
+class ConfigurableFeeTests(TestCase):
+    def setUp(self):
+        get_content.cache_clear()
+        self.addCleanup(get_content.cache_clear)
+
+    @override_settings(BOOKING_COORDINATOR={"name": "C", "phone_number": "1", "email": "c@example.com",
+                                            "default_passenger_fee": 1850, "video_fee": 350})
+    def test_booking_page_and_faq_use_configured_fees(self):
+        booking_page = self.client.get("/en/booking/")
+        self.assertContains(booking_page, "1850,-")
+        self.assertContains(booking_page, "350,-")
+        faq = self.client.get("/en/faq/")
+        self.assertContains(faq, "Standard fee is 1850 NOK")
+        self.assertContains(faq, "an extra 350 NOK")
+        self.assertNotContains(faq, "{passenger_fee}")
 
 
 class StaffTests(TestCase):

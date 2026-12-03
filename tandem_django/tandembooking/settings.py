@@ -179,6 +179,7 @@ BOOKING_COORDINATOR = {
     "phone_number": os.environ.get("BOOKING_COORDINATOR_PHONE", "4792819387"),
     "email": os.environ.get("BOOKING_COORDINATOR_EMAIL", "booking@bergentandem.no"),
     "default_passenger_fee": int(os.environ.get("DEFAULT_PASSENGER_FEE", "1700")),
+    "video_fee": int(os.environ.get("VIDEO_FEE", "200")),
 }
 SITE_CONTENT = os.environ.get("SITE_CONTENT", "bergen")
 DEFAULT_SITE_LANGUAGE = os.environ.get("DEFAULT_SITE_LANGUAGE", "no")

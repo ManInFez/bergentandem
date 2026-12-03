@@ -109,7 +109,7 @@ python manage.py import_sqlite /path/to/db.sqlite3
 ## Configuration
 
 See [`.env.example`](.env.example) for all environment variables (secret key, hosts, SMS/SMTP
-credentials, booking coordinator, default fee, site content and language).
+credentials, booking coordinator, passenger and video fees, site content and language).
 
 Without Docker, `manage.py` (and gunicorn) automatically load `tandem_django/.env` if it exists. Real
 environment variables take precedence, e.g. `DJANGO_DEBUG=1 python manage.py runserver`. Use
